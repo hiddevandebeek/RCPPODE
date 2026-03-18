@@ -6,7 +6,7 @@
 \alias{RCPPODE-package}
 \title{RCPPODE: C++ for ODEs in ADMR}
 \description{
-A short helper package for standard analytical ODEs for the
+A short helper package for standard analytical ODEs for the ADMR package.
 }
 \author{
 \strong{Maintainer}: Hidde van de Beek \email{beekh@vuw.leidenuniv.nl}

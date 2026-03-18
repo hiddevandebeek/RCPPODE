@@ -9,10 +9,13 @@ Authors@R: c(
       role = c("aut", "cre")
     )
   )
-Description: A short helper package for standard analytical ODEs for the 
+Description: A short helper package for standard analytical ODEs for the ADMR package.
 License: MIT + file LICENSE
 Encoding: UTF-8
 LazyData: true
 Imports: Rcpp
 LinkingTo: Rcpp
 RoxygenNote: 7.3.3
+Suggests: rxode2, microbenchmark, MASS, tidyverse, knitr, rmarkdown, testthat (>= 3.0.0), pracma
+VignetteBuilder: knitr
+Config/testthat/edition: 3
