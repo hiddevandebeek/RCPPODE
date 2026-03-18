@@ -1,0 +1,18 @@
+Package: RCPPODE
+Type: Package
+Title: C++ for ODEs in ADMR
+Version: 0.1.0
+Authors@R: c(
+    person(
+      "Hidde", "van de Beek",
+      email = "beekh@vuw.leidenuniv.nl",
+      role = c("aut", "cre")
+    )
+  )
+Description: A short helper package for standard analytical ODEs for the 
+License: MIT + file LICENSE
+Encoding: UTF-8
+LazyData: true
+Imports: Rcpp
+LinkingTo: Rcpp
+RoxygenNote: 7.3.3
