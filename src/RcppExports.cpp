@@ -27,6 +27,23 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// Cpp_onecomp_oral
+NumericMatrix Cpp_onecomp_oral(NumericVector cl, NumericVector v, NumericVector ka, NumericVector ti, Rcpp::Nullable<NumericVector> dose_, Rcpp::Nullable<NumericVector> t_start_, int n_cores);
+RcppExport SEXP _RCPPODE_Cpp_onecomp_oral(SEXP clSEXP, SEXP vSEXP, SEXP kaSEXP, SEXP tiSEXP, SEXP dose_SEXP, SEXP t_start_SEXP, SEXP n_coresSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type cl(clSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type v(vSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type ka(kaSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type ti(tiSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<NumericVector> >::type dose_(dose_SEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<NumericVector> >::type t_start_(t_start_SEXP);
+    Rcpp::traits::input_parameter< int >::type n_cores(n_coresSEXP);
+    rcpp_result_gen = Rcpp::wrap(Cpp_onecomp_oral(cl, v, ka, ti, dose_, t_start_, n_cores));
+    return rcpp_result_gen;
+END_RCPP
+}
 // Cpp_twocomp_iv
 NumericMatrix Cpp_twocomp_iv(NumericVector cl, NumericVector v1, NumericVector v2, NumericVector q, NumericVector ti, Rcpp::Nullable<NumericVector> dose_, Rcpp::Nullable<NumericVector> t_start_, Rcpp::Nullable<NumericVector> t_inf_, int n_cores);
 RcppExport SEXP _RCPPODE_Cpp_twocomp_iv(SEXP clSEXP, SEXP v1SEXP, SEXP v2SEXP, SEXP qSEXP, SEXP tiSEXP, SEXP dose_SEXP, SEXP t_start_SEXP, SEXP t_inf_SEXP, SEXP n_coresSEXP) {
@@ -46,10 +63,31 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// Cpp_twocomp_oral
+NumericMatrix Cpp_twocomp_oral(NumericVector cl, NumericVector v1, NumericVector v2, NumericVector q, NumericVector ka, NumericVector ti, Rcpp::Nullable<NumericVector> dose_, Rcpp::Nullable<NumericVector> t_start_, int n_cores);
+RcppExport SEXP _RCPPODE_Cpp_twocomp_oral(SEXP clSEXP, SEXP v1SEXP, SEXP v2SEXP, SEXP qSEXP, SEXP kaSEXP, SEXP tiSEXP, SEXP dose_SEXP, SEXP t_start_SEXP, SEXP n_coresSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type cl(clSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type v1(v1SEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type v2(v2SEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type q(qSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type ka(kaSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type ti(tiSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<NumericVector> >::type dose_(dose_SEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<NumericVector> >::type t_start_(t_start_SEXP);
+    Rcpp::traits::input_parameter< int >::type n_cores(n_coresSEXP);
+    rcpp_result_gen = Rcpp::wrap(Cpp_twocomp_oral(cl, v1, v2, q, ka, ti, dose_, t_start_, n_cores));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_RCPPODE_Cpp_onecomp_iv", (DL_FUNC) &_RCPPODE_Cpp_onecomp_iv, 7},
+    {"_RCPPODE_Cpp_onecomp_oral", (DL_FUNC) &_RCPPODE_Cpp_onecomp_oral, 7},
     {"_RCPPODE_Cpp_twocomp_iv", (DL_FUNC) &_RCPPODE_Cpp_twocomp_iv, 9},
+    {"_RCPPODE_Cpp_twocomp_oral", (DL_FUNC) &_RCPPODE_Cpp_twocomp_oral, 9},
     {NULL, NULL, 0}
 };
 

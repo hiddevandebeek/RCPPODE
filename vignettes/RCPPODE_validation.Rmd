@@ -1,0 +1,260 @@
+---
+title: "RCPPODE: Validation and Benchmarking against rxode2"
+author: "Hidde van de Beek"
+date: "`r Sys.Date()`"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{RCPPODE: Validation and Benchmarking against rxode2}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 5,
+  fig.align = "center"
+)
+```
+
+## Introduction
+
+RCPPODE provides fast C++ analytical solutions for standard pharmacokinetic
+compartmental models. The functions are designed to be backwards-compatible with
+the ADMR workflow (unit impulse response scaled by dose in R), while also
+supporting standalone multi-dose infusion regimens when `dose`, `t_start`, and
+`t_inf` are specified.
+
+This vignette validates RCPPODE against rxode2's `linCmt()` solver and compares
+execution speed across scenarios.
+
+```{r load-packages, message = FALSE}
+library(RCPPODE)
+library(rxode2)
+library(microbenchmark)
+library(MASS)
+library(tidyverse)
+```
+
+## Model setup
+
+We use a two-compartment IV model throughout. The rxode2 reference model is
+defined with `linCmt()`:
+
+```{r rxode2-model, message = FALSE}
+rxModel <- function() {
+  model({
+    cp = linCmt(cl, v1, v2, q)
+  })
+}
+rxModel <- rxode2(rxModel)
+rxModel <- rxModel$simulationModel
+```
+
+Shared parameters for the single-individual tests:
+
+```{r params}
+cl <- 5
+v1 <- 10
+v2 <- 15
+q  <- 3
+theta_i <- data.frame(cl = cl, v1 = v1, v2 = v2, q = q)
+
+ti      <- seq(0.01, 48, by = 0.1)
+doses   <- c(1000, 1000, 1000)
+t_start <- c(0, 8, 16)
+t_inf   <- c(0.5, 0.5, 0.5)
+```
+
+## Validation
+
+### Test 1: Single bolus — ADMR-style (unit impulse × dose)
+
+This is the original calling convention used inside `predder()`:
+
+```{r test1}
+conc_rcpp1 <- as.vector(Cpp_twocomp_iv(cl, v1, v2, q, ti)) * 1000
+
+ev1 <- eventTable(amount.units = "mg", time.units = "hours")
+ev1$add.dosing(dose = 1000, start.time = 0)
+ev1$add.sampling(ti)
+conc_rx1 <- rxSolve(rxModel, theta_i, ev1, cores = 1)$cp
+
+cat("Max absolute difference:", max(abs(conc_rcpp1 - conc_rx1)))
+```
+
+### Test 2: Single bolus — dose argument
+
+Same result, but dose is passed directly to the C++ function:
+
+```{r test2}
+conc_rcpp2 <- as.vector(Cpp_twocomp_iv(cl, v1, v2, q, ti, dose = 1000))
+
+cat("Max absolute difference:", max(abs(conc_rcpp2 - conc_rx1)))
+```
+
+### Test 3: Multiple bolus doses (q8h)
+
+```{r test3}
+conc_rcpp3 <- as.vector(Cpp_twocomp_iv(cl, v1, v2, q, ti,
+                                         dose = doses,
+                                         t_start = t_start))
+
+ev3 <- eventTable(amount.units = "mg", time.units = "hours")
+for (d in seq_along(doses)) {
+  ev3$add.dosing(dose = doses[d], start.time = t_start[d])
+}
+ev3$add.sampling(ti)
+conc_rx3 <- rxSolve(rxModel, theta_i, ev3, cores = 1)$cp
+
+cat("Max absolute difference:", max(abs(conc_rcpp3 - conc_rx3)))
+```
+
+### Test 4: Multiple infusion doses (q8h, 30-min infusions)
+
+```{r test4}
+conc_rcpp4 <- as.vector(Cpp_twocomp_iv(cl, v1, v2, q, ti,
+                                         dose = doses,
+                                         t_start = t_start,
+                                         t_inf = t_inf))
+
+ev4 <- eventTable(amount.units = "mg", time.units = "hours")
+for (d in seq_along(doses)) {
+  ev4$add.dosing(dose = doses[d], start.time = t_start[d], dur = t_inf[d])
+}
+ev4$add.sampling(ti)
+conc_rx4 <- rxSolve(rxModel, theta_i, ev4, cores = 1)$cp
+
+cat("Max absolute difference:", max(abs(conc_rcpp4 - conc_rx4)))
+```
+
+### Test 5: Multiple individuals
+
+```{r test5}
+set.seed(42)
+n_test <- 50
+omega  <- diag(c(0.09, 0.09, 0.09, 0.09))
+etas   <- mvrnorm(n_test, mu = c(0, 0, 0, 0), Sigma = omega)
+
+cls <- 5  * exp(etas[, 1])
+v1s <- 10 * exp(etas[, 2])
+v2s <- 15 * exp(etas[, 3])
+qs  <- 3  * exp(etas[, 4])
+
+# RCPPODE
+conc_rcpp5 <- Cpp_twocomp_iv(cls, v1s, v2s, qs, ti,
+                               dose = doses,
+                               t_start = t_start,
+                               t_inf = t_inf)
+
+# rxode2
+theta_all <- data.frame(cl = cls, v1 = v1s, v2 = v2s, q = qs)
+out_rx5   <- rxSolve(rxModel, theta_all, ev4, cores = 1)
+conc_rx5  <- matrix(out_rx5$cp, nrow = n_test, ncol = length(ti), byrow = TRUE)
+
+cat("Max absolute difference:", max(abs(conc_rcpp5 - conc_rx5)))
+```
+
+### Overlay plots
+
+```{r validation-plot, fig.height = 8}
+df_val <- bind_rows(
+  tibble(time = ti, RCPPODE = conc_rcpp1, rxode2 = conc_rx1,
+         scenario = "1: Single bolus"),
+  tibble(time = ti, RCPPODE = conc_rcpp3, rxode2 = conc_rx3,
+         scenario = "2: Multi bolus q8h"),
+  tibble(time = ti, RCPPODE = conc_rcpp4, rxode2 = conc_rx4,
+         scenario = "3: Multi infusion q8h")
+) %>%
+  pivot_longer(cols = c(RCPPODE, rxode2),
+               names_to = "source", values_to = "conc")
+
+ggplot(df_val, aes(time, conc, colour = source, linetype = source)) +
+  geom_line(linewidth = 0.8) +
+  facet_wrap(~scenario, ncol = 1, scales = "free_y") +
+  scale_y_log10() +
+  scale_linetype_manual(values = c("RCPPODE" = "solid", "rxode2" = "dashed")) +
+  labs(x = "Time (h)", y = "Concentration (mg/L)",
+       colour = NULL, linetype = NULL,
+       title = "RCPPODE vs rxode2 — Validation") +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+```
+
+## Benchmarking
+
+We compare execution time for 1 000 individuals, each with between-subject
+variability (30 % CV on all parameters).
+
+```{r bench-setup}
+set.seed(42)
+n_ind <- 1000
+
+etas_bm  <- mvrnorm(n_ind, mu = c(0, 0, 0, 0), Sigma = omega)
+cls_bm <- 5  * exp(etas_bm[, 1])
+v1s_bm <- 10 * exp(etas_bm[, 2])
+v2s_bm <- 15 * exp(etas_bm[, 3])
+qs_bm  <- 3  * exp(etas_bm[, 4])
+
+theta_bm <- data.frame(cl = cls_bm, v1 = v1s_bm, v2 = v2s_bm, q = qs_bm)
+```
+
+### Unit bolus (ADMR-style)
+
+```{r bench-bolus}
+ev_bolus <- eventTable(amount.units = "mg", time.units = "hours")
+ev_bolus$add.dosing(dose = 1, start.time = 0)
+ev_bolus$add.sampling(ti)
+
+bm_bolus <- microbenchmark(
+  RCPPODE = Cpp_twocomp_iv(cls_bm, v1s_bm, v2s_bm, qs_bm, ti),
+  rxode2  = rxSolve(rxModel, theta_bm, ev_bolus, cores = 1),
+  times = 50
+)
+print(bm_bolus)
+```
+
+### Multi-dose infusion (3 × q8h, 30-min)
+
+```{r bench-multi}
+ev_multi <- eventTable(amount.units = "mg", time.units = "hours")
+for (d in seq_along(doses)) {
+  ev_multi$add.dosing(dose = doses[d], start.time = t_start[d], dur = t_inf[d])
+}
+ev_multi$add.sampling(ti)
+
+bm_multi <- microbenchmark(
+  RCPPODE = Cpp_twocomp_iv(cls_bm, v1s_bm, v2s_bm, qs_bm, ti,
+                             dose = doses, t_start = t_start, t_inf = t_inf),
+  rxode2  = rxSolve(rxModel, theta_bm, ev_multi, cores = 1),
+  times = 50
+)
+print(bm_multi)
+```
+
+### Benchmark plot
+
+```{r bench-plot, fig.height = 4}
+bind_rows(
+  as_tibble(bm_bolus) %>% mutate(scenario = "Unit bolus"),
+  as_tibble(bm_multi) %>% mutate(scenario = "Multi-dose infusion")
+) %>%
+  mutate(time_ms = time / 1e6) %>%
+  ggplot(aes(x = expr, y = time_ms, fill = expr)) +
+  geom_boxplot(outlier.size = 0.5) +
+  facet_wrap(~scenario, scales = "free_y") +
+  scale_y_log10() +
+  labs(x = NULL, y = "Time (ms, log scale)", fill = NULL,
+       title = paste0("RCPPODE vs rxode2 — ", n_ind,
+                      " individuals \u00d7 ", length(ti), " timepoints")) +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
+
+## Session info
+
+```{r session}
+sessionInfo()
+```

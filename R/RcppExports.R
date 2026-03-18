@@ -5,7 +5,15 @@ Cpp_onecomp_iv <- function(cl, v, ti, dose_ = NULL, t_start_ = NULL, t_inf_ = NU
     .Call(`_RCPPODE_Cpp_onecomp_iv`, cl, v, ti, dose_, t_start_, t_inf_, n_cores)
 }
 
+Cpp_onecomp_oral <- function(cl, v, ka, ti, dose_ = NULL, t_start_ = NULL, n_cores = 1L) {
+    .Call(`_RCPPODE_Cpp_onecomp_oral`, cl, v, ka, ti, dose_, t_start_, n_cores)
+}
+
 Cpp_twocomp_iv <- function(cl, v1, v2, q, ti, dose_ = NULL, t_start_ = NULL, t_inf_ = NULL, n_cores = 1L) {
     .Call(`_RCPPODE_Cpp_twocomp_iv`, cl, v1, v2, q, ti, dose_, t_start_, t_inf_, n_cores)
+}
+
+Cpp_twocomp_oral <- function(cl, v1, v2, q, ka, ti, dose_ = NULL, t_start_ = NULL, n_cores = 1L) {
+    .Call(`_RCPPODE_Cpp_twocomp_oral`, cl, v1, v2, q, ka, ti, dose_, t_start_, n_cores)
 }
 
