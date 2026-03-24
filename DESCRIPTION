@@ -19,3 +19,4 @@ RoxygenNote: 7.3.3
 Suggests: rxode2, microbenchmark, MASS, tidyverse, knitr, rmarkdown, testthat (>= 3.0.0), pracma
 VignetteBuilder: knitr
 Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)

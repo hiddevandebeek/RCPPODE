@@ -21,19 +21,19 @@
 #' @return A numeric matrix with dimensions (n_individuals x n_times).
 #'
 #' @details
-#' When called without \code{dose}, the function returns the unit impulse
+#' When called without `dose`, the function returns the unit impulse
 #' response suitable for convolution in ADMR:
 #' \preformatted{
 #'   Cpp_twocomp_oral(theta_i[,1], theta_i[,2], theta_i[,3],
 #'                    theta_i[,4], theta_i[,5], time) * dose
 #' }
 #'
-#' When called with \code{dose} and \code{t_start}, it computes the full
-#' concentration-time profile using superposition. Note that \code{t_inf} is
-#' not applicable for oral dosing as absorption is governed by \code{ka}.
+#' When called with `dose` and `t_start`, it computes the full
+#' concentration-time profile using superposition. Note that `t_inf` is
+#' not applicable for oral dosing as absorption is governed by `ka`.
 #'
 #' The outer loop over individuals is parallelised with OpenMP when
-#' \code{n_cores > 1}.
+#' `n_cores > 1`.
 #'
 #' @examples
 #' # Unit bolus for ADMR

@@ -20,20 +20,20 @@
 #' @return A numeric matrix with dimensions (n_individuals x n_times).
 #'
 #' @details
-#' When called without \code{dose}, the function returns the unit impulse
+#' When called without `dose`, the function returns the unit impulse
 #' response suitable for convolution in ADMR:
 #' \preformatted{
 #'   Cpp_onecomp_iv(theta_i[,1], theta_i[,2], time) * dose
 #' }
 #'
-#' When called with \code{dose}, \code{t_start}, and \code{t_inf}, it computes
+#' When called with `dose`, `t_start`, and `t_inf`, it computes
 #' the full concentration-time profile using superposition. Each infusion is
 #' modelled as a constant-rate input that is analytically switched off at
-#' \code{t_start + t_inf}. When \code{t_inf = 0}, doses are treated as
+#' `t_start + t_inf`. When `t_inf = 0`, doses are treated as
 #' instantaneous boluses.
 #'
 #' The outer loop over individuals is parallelised with OpenMP when
-#' \code{n_cores > 1}. This is most beneficial when the number of individuals
+#' `n_cores > 1`. This is most beneficial when the number of individuals
 #' is large (e.g. > 1000).
 #'
 #' @examples
